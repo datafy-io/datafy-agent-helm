@@ -112,7 +112,7 @@ Do not skip the EBS CSI driver pods (in `kube-system` on EKS) or pods using Data
 |-----|------|---------|-------------|
 | agent.affinity | object | `{}` |  |
 | agent.converterVersion | string | `nil` |  |
-| agent.driverHotSwap | bool | `false` |  |
+| agent.driverHotSwap | bool | `true` |  |
 | agent.dsoUrl | string | `"wss://dso.datafy.io"` |  |
 | agent.externalTokenSecret.key | string | `nil` |  |
 | agent.externalTokenSecret.name | string | `nil` |  |
