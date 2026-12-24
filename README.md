@@ -1,6 +1,6 @@
 # datafy-agent
 
-![Version: 4.4.0-pre](https://img.shields.io/badge/Version-4.4.0--pre-informational?style=flat-square) ![AppVersion: 4.4.0_4.4.0](https://img.shields.io/badge/AppVersion-4.4.0_4.4.0-informational?style=flat-square)
+![Version: 4.4.0](https://img.shields.io/badge/Version-4.4.0-informational?style=flat-square) ![AppVersion: 4.4.0_4.4.0](https://img.shields.io/badge/AppVersion-4.4.0_4.4.0-informational?style=flat-square)
 
 **App Version:**
 
@@ -29,7 +29,7 @@ helm repo update
 
 ### 2. Install
 ```bash
-helm install datafy-agent --version 4.4.0-pre datafyio/datafy-agent \
+helm install datafy-agent --version 4.4.0 datafyio/datafy-agent \
 --namespace datafy-agent --create-namespace \
 --set agent.mode="sensor/autoscaler" \
 --set agent.token=<your_token> \
@@ -39,12 +39,12 @@ helm install datafy-agent --version 4.4.0-pre datafyio/datafy-agent \
 ## Upgrade
 ```bash
 helm repo update
-helm upgrade --install datafy-agent --version 4.4.0-pre datafyio/datafy-agent -n <namespace> --reuse-values --atomic
+helm upgrade --install datafy-agent --version 4.4.0 datafyio/datafy-agent -n <namespace> --reuse-values --atomic
 ```
 
 Switch mode:
 ```bash
-helm upgrade --install datafy-agent --version 4.4.0-pre datafyio/datafy-agent -n <namespace> --set agent.mode=autoscaler --atomic
+helm upgrade --install datafy-agent --version 4.4.0 datafyio/datafy-agent -n <namespace> --set agent.mode=autoscaler --atomic
 ```
 
 Rollback:
