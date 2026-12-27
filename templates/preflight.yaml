@@ -1,0 +1,84 @@
+{{- /*
+Checks that the cluster can reach the Datafy SaaS before Helm creates or changes
+anything. A failed Job fails the install or upgrade and is kept for `kubectl logs`.
+
+It cannot use a service account, secret or config map of this chart: on a first install
+none of them exist yet.
+*/}}
+{{- if and (eq (include "datafy-agent.extendedInstallEnabled" .) "true") (dig "enabled" true (.Values.preflight | default dict)) }}
+{{- $dsoUrl := .Values.agent.dsoUrl }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: datafy-preflight
+  namespace: {{ .Release.Namespace }}
+  labels:
+  {{- include "datafy-agent.common.labels.withInstallationId" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+  {{- with .Values.extraAnnotations }}
+  {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  # The command does its own retries.
+  backoffLimit: 0
+  activeDeadlineSeconds: 180
+  template:
+    metadata:
+      labels:
+        {{- include "datafy-agent.common.labels.withoutInstallationId" . | nindent 8 }}
+        # On upgrade the installed release's pod mutation webhook is live and fails closed.
+        # Charts of every version skip this label, so a broken controller cannot block the
+        # upgrade that fixes it.
+        app.kubernetes.io/name: datafy-agent
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      priorityClassName: system-node-critical
+      {{- if .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range .Values.imagePullSecrets }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      {{- with .Values.controller.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.controller.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      tolerations:
+        - key: CriticalAddonsOnly
+          operator: Exists
+        - key: datafy.io
+          operator: Exists
+        - key: startup-taint.cluster-autoscaler.kubernetes.io/datafy.io
+          operator: Exists
+        {{- with .Values.controller.tolerations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      containers:
+        - name: preflight
+          image: "{{ .Values.controller.image.repository }}:{{ include "datafy-agent.controllerImageTag" . }}"
+          imagePullPolicy: {{ .Values.controller.image.pullPolicy }}
+          args:
+            - preflight
+            - {{ $dsoUrl | replace "wss://dso" "https://iac" | replace "ws://dso" "http://iac" | quote }}
+            - {{ $dsoUrl | replace "wss://dso" "https://dso" | replace "ws://dso" "http://dso" | quote }}
+            - {{ $dsoUrl | replace "wss://dso" "https://agent" | replace "ws://dso" "http://agent" | quote }}
+          {{- with .Values.controller.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with (include "datafy-agent.proxyEnv" . | trim) }}
+          env:
+            {{- . | nindent 12 }}
+          {{- end }}
+          resources:
+            requests:
+              cpu: 10m
+              memory: 40Mi
+{{- end }}

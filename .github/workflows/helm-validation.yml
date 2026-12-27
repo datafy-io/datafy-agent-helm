@@ -426,3 +426,6 @@ jobs:
 
       - name: Check installation-id label on all resources
         run: bash scripts/helm-validation/check-installation-id.sh .
+
+      - name: Check the preflight Job
+        run: bash scripts/helm-validation/test-preflight.sh .

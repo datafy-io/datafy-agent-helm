@@ -177,6 +177,16 @@
           "description": "Comma-separated host/IP/CIDR list to bypass the proxy"
         }
       }
+    },
+    "preflight": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Check that the cluster can reach the Datafy SaaS before every install and upgrade"
+        }
+      }
     }
   }
 }

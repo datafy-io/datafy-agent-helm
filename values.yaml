@@ -26,6 +26,12 @@ proxy:
   httpsProxy: ""
   noProxy: ""
 
+## @param preflight.enabled Before every install and upgrade, check that the cluster can reach the Datafy SaaS, and stop if it cannot.
+## Set to false when controller.image.tag pins an image that has no preflight command (older than 4.4.1).
+##
+preflight:
+  enabled: true
+
 ## @param agent.token Datafy agent token
 ## @param agent.mode The mode of agent to install. Valid values: "Sensor", "AutoScaler"
 ##
