@@ -48,6 +48,18 @@ expect no-datafy-token "$default" \
 
 expect urls-ws "$(render --set agent.dsoUrl=ws://dso.local)" "$args" \
   "preflight http://iac.local http://dso.local http://agent.local"
+# chart-testing passes --set values with their shell quotes still on.
+expect urls-quoted "$(render --set "agent.dsoUrl='wss://dso-stg.datafy.io'")" "$args" \
+  "preflight https://iac-stg.datafy.io https://dso-stg.datafy.io https://agent-stg.datafy.io"
+# AutoScaler downloads its kernel driver from the agent host, with or without the upgrade
+# check. Sensor never uses that host.
+expect no-upgrade-check "$(render --set agent.skipUpgradeMatrixCheck=true)" "$args" \
+  "preflight https://iac.datafy.io https://dso.datafy.io https://agent.datafy.io"
+expect sensor-hosts "$(render --set agent.mode=Sensor --set extendedInstallOnSensor=true)" "$args" \
+  "preflight https://iac.datafy.io https://dso.datafy.io"
+# An injected mesh proxy would outlive the check and keep the Job from completing.
+expect no-istio "$default" '.spec.template.metadata.labels["sidecar.istio.io/inject"]' "false"
+expect no-linkerd "$default" '.spec.template.metadata.annotations["linkerd.io/inject"]' "disabled"
 expect proxy "$(render --set proxy.httpsProxy=http://p:3128)" \
   "$POD.containers[0].env[] | select(.name == \"HTTPS_PROXY\") | .value" "http://p:3128"
 # `helm upgrade --reuse-values` from a chart without this value leaves it unset.

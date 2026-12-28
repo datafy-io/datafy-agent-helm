@@ -23,7 +23,8 @@ metadata:
 spec:
   # The command does its own retries.
   backoffLimit: 0
-  activeDeadlineSeconds: 180
+  # Leaves room for a new node to start, within the 5m default timeout of Helm.
+  activeDeadlineSeconds: 270
   template:
     metadata:
       labels:
@@ -32,6 +33,10 @@ spec:
         # Charts of every version skip this label, so a broken controller cannot block the
         # upgrade that fixes it.
         app.kubernetes.io/name: datafy-agent
+        # An injected mesh proxy keeps running after the check, so the Job would never complete.
+        sidecar.istio.io/inject: "false"
+      annotations:
+        linkerd.io/inject: disabled
     spec:
       restartPolicy: Never
       automountServiceAccountToken: false
@@ -66,9 +71,12 @@ spec:
           imagePullPolicy: {{ .Values.controller.image.pullPolicy }}
           args:
             - preflight
-            - {{ $dsoUrl | replace "wss://dso" "https://iac" | replace "ws://dso" "http://iac" | quote }}
-            - {{ $dsoUrl | replace "wss://dso" "https://dso" | replace "ws://dso" "http://dso" | quote }}
-            - {{ $dsoUrl | replace "wss://dso" "https://agent" | replace "ws://dso" "http://agent" | quote }}
+            - {{ $dsoUrl | replace "wss://dso" "https://iac" | replace "ws://dso" "http://iac" }}
+            - {{ $dsoUrl | replace "wss://dso" "https://dso" | replace "ws://dso" "http://dso" }}
+            {{- /* The agent downloads its kernel driver here, which Sensor does not have. */}}
+            {{- if eq (include "datafy-agent.agentModeNormalized" .) "autoscaler" }}
+            - {{ $dsoUrl | replace "wss://dso" "https://agent" | replace "ws://dso" "http://agent" }}
+            {{- end }}
           {{- with .Values.controller.securityContext }}
           securityContext:
             {{- toYaml . | nindent 12 }}
