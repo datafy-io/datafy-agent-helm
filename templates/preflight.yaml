@@ -1,10 +1,4 @@
-{{- /*
-Checks that the cluster can reach the Datafy SaaS before Helm creates or changes
-anything. A failed Job fails the install or upgrade and is kept for `kubectl logs`.
-
-It cannot use a service account, secret or config map of this chart: on a first install
-none of them exist yet.
-*/}}
+{{- /* Fails the install or upgrade when the cluster cannot reach the Datafy SaaS. */}}
 {{- if and (eq (include "datafy-agent.extendedInstallEnabled" .) "true") (dig "enabled" true (.Values.preflight | default dict)) }}
 {{- $dsoUrl := .Values.agent.dsoUrl }}
 apiVersion: batch/v1
@@ -21,19 +15,16 @@ metadata:
   {{- toYaml . | nindent 4 }}
   {{- end }}
 spec:
-  # The command does its own retries.
   backoffLimit: 0
-  # Leaves room for a new node to start, within the 5m default timeout of Helm.
+  # Within the 5m default timeout of Helm.
   activeDeadlineSeconds: 270
   template:
     metadata:
       labels:
         {{- include "datafy-agent.common.labels.withoutInstallationId" . | nindent 8 }}
-        # On upgrade the installed release's pod mutation webhook is live and fails closed.
-        # Charts of every version skip this label, so a broken controller cannot block the
-        # upgrade that fixes it.
+        # Skipped by our pod webhook, so a broken controller cannot block its own upgrade.
         app.kubernetes.io/name: datafy-agent
-        # An injected mesh proxy keeps running after the check, so the Job would never complete.
+        # A mesh sidecar would keep the Job from completing.
         sidecar.istio.io/inject: "false"
       annotations:
         linkerd.io/inject: disabled
@@ -73,7 +64,7 @@ spec:
             - preflight
             - {{ $dsoUrl | replace "wss://dso" "https://iac" | replace "ws://dso" "http://iac" }}
             - {{ $dsoUrl | replace "wss://dso" "https://dso" | replace "ws://dso" "http://dso" }}
-            {{- /* The agent downloads its kernel driver here, which Sensor does not have. */}}
+            {{- /* Kernel driver downloads, AutoScaler only. */}}
             {{- if eq (include "datafy-agent.agentModeNormalized" .) "autoscaler" }}
             - {{ $dsoUrl | replace "wss://dso" "https://agent" | replace "ws://dso" "http://agent" }}
             {{- end }}
