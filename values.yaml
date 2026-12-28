@@ -26,7 +26,7 @@ proxy:
   httpsProxy: ""
   noProxy: ""
 
-## @param preflight.enabled Check SaaS connectivity before install and upgrade (needs controller image 4.4.1 or later)
+## @param preflight.enabled Check SaaS connectivity before install and upgrade
 ##
 preflight:
   enabled: true

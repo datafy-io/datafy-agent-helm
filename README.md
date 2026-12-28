@@ -82,22 +82,13 @@ Set `proxy.httpsProxy` and `proxy.noProxy` to run behind an HTTPS proxy. The cha
 
 ## Preflight
 
-Before every install and upgrade, a Job checks from inside the cluster that the Datafy SaaS is reachable over HTTPS (443), through `proxy.httpsProxy` if it is set: `iac.datafy.io`, `dso.datafy.io` and, in AutoScaler mode, `agent.datafy.io`. If any host is unreachable, the install stops before the chart's resources are created, and an upgrade leaves the running release as it is.
-
-Helm only reports that the Job failed. To see which host failed and why:
+Before every install and upgrade, a Job checks that the cluster can reach the Datafy SaaS over HTTPS (443), through `proxy.httpsProxy` if set: `iac.datafy.io`, `dso.datafy.io` and, in AutoScaler mode, `agent.datafy.io`. If a host is unreachable, Helm stops before changing anything. To see why:
 
 ```bash
 kubectl logs -n <namespace> job/datafy-preflight
 ```
 
-If there are no logs, the check never ran or ran out of time. `kubectl describe job datafy-preflight -n <namespace>` shows the reason.
-
-The check runs from one node, so it can miss a node or subnet with different network rules. It does not check the token. The Job does not run when the chart installs only the sensor agent.
-
-Set `preflight.enabled=false` to skip it. This is required when:
-
-- `controller.image.tag` pins an image older than 4.4.1, which has no preflight command.
-- The rendered manifests are applied without Helm or Argo CD hooks, for example `helm template | kubectl apply`. The Job then checks nothing in advance, and the next version fails to apply because a Job cannot be changed.
+Set `preflight.enabled=false` to turn it off. This is required with a `controller.image.tag` older than 4.4.1, or when applying the output of `helm template` with `kubectl`.
 
 ## Pod mutation webhook
 
