@@ -81,6 +81,16 @@ Set `proxy.httpsProxy` and `proxy.noProxy` to run behind an HTTPS proxy. The cha
 
 `noProxy` is a comma-separated list passed through verbatim. Because Helm's `--set` splits on commas, escape them or pass values via a values file.
 
+## Preflight
+
+Before every install and upgrade, a Job checks that the cluster can reach the Datafy SaaS over HTTPS (443), through `proxy.httpsProxy` if set: `iac.datafy.io`, `dso.datafy.io` and, in AutoScaler mode, `agent.datafy.io`. If a host is unreachable, Helm stops before changing anything. To see why:
+
+```bash
+kubectl logs -n <namespace> job/datafy-preflight
+```
+
+Set `preflight.enabled=false` to turn it off. This is required with a `controller.image.tag` older than 4.4.1, or when applying the output of `helm template` with `kubectl`.
+
 ## Pod mutation webhook
 
 The controller's pod mutation webhook fails closed: while the controller is unavailable, pods it matches cannot be created. Skip pods that must start without it (CNI, service mesh and other node-level datapath components) in one of these ways:

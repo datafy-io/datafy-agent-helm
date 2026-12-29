@@ -26,6 +26,11 @@ proxy:
   httpsProxy: ""
   noProxy: ""
 
+## @param preflight.enabled Check SaaS connectivity before install and upgrade
+##
+preflight:
+  enabled: true
+
 ## @param agent.token Datafy agent token
 ## @param agent.mode The mode of agent to install. Valid values: "Sensor", "AutoScaler"
 ##
