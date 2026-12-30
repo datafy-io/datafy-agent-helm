@@ -1,10 +1,10 @@
 # datafy-agent
 
-![Version: 4.4.0](https://img.shields.io/badge/Version-4.4.0-informational?style=flat-square) ![AppVersion: 4.4.0_4.4.0](https://img.shields.io/badge/AppVersion-4.4.0_4.4.0-informational?style=flat-square)
+![Version: 4.4.1](https://img.shields.io/badge/Version-4.4.1-informational?style=flat-square) ![AppVersion: 4.4.1_4.4.1](https://img.shields.io/badge/AppVersion-4.4.1_4.4.1-informational?style=flat-square)
 
 **App Version:**
 
-4.4.0_4.4.0
+4.4.1_4.4.1
 
 This guide explains how to add the Datafy Helm repo and install the `datafy-agent`.
 
@@ -29,7 +29,7 @@ helm repo update
 
 ### 2. Install
 ```bash
-helm install datafy-agent --version 4.4.0 datafyio/datafy-agent \
+helm install datafy-agent --version 4.4.1 datafyio/datafy-agent \
 --namespace datafy-agent --create-namespace \
 --set agent.mode="sensor/autoscaler" \
 --set agent.token=<your_token> \
@@ -39,12 +39,12 @@ helm install datafy-agent --version 4.4.0 datafyio/datafy-agent \
 ## Upgrade
 ```bash
 helm repo update
-helm upgrade --install datafy-agent --version 4.4.0 datafyio/datafy-agent -n <namespace> --reuse-values --atomic
+helm upgrade --install datafy-agent --version 4.4.1 datafyio/datafy-agent -n <namespace> --reuse-values --atomic
 ```
 
 Switch mode:
 ```bash
-helm upgrade --install datafy-agent --version 4.4.0 datafyio/datafy-agent -n <namespace> --set agent.mode=autoscaler --atomic
+helm upgrade --install datafy-agent --version 4.4.1 datafyio/datafy-agent -n <namespace> --set agent.mode=autoscaler --atomic
 ```
 
 Rollback:
@@ -79,6 +79,16 @@ Argo CD renders the chart with `helm template`, so it generates a new ID every t
 Set `proxy.httpsProxy` and `proxy.noProxy` to run behind an HTTPS proxy. The chart renders both the uppercase and lowercase env vars (`HTTPS_PROXY`/`https_proxy`, `NO_PROXY`/`no_proxy`) on each chart-managed container.
 
 `noProxy` is a comma-separated list passed through verbatim. Because Helm's `--set` splits on commas, escape them or pass values via a values file.
+
+## Preflight
+
+Before every install and upgrade, a Job checks that the cluster can reach the Datafy SaaS over HTTPS (443), through `proxy.httpsProxy` if set: `iac.datafy.io`, `dso.datafy.io` and, in AutoScaler mode, `agent.datafy.io`. If a host is unreachable, Helm stops before changing anything. To see why:
+
+```bash
+kubectl logs -n <namespace> job/datafy-preflight
+```
+
+Set `preflight.enabled=false` to turn it off. This is required with a `controller.image.tag` older than 4.4.1, or when applying the output of `helm template` with `kubectl`.
 
 ## Pod mutation webhook
 
@@ -178,6 +188,7 @@ Do not skip the EBS CSI driver pods (in `kube-system` on EKS) or pods using Data
 | monitor.probe.interval | string | `"5s"` |  |
 | monitor.probe.successThreshold | int | `2` |  |
 | monitor.probe.timeout | string | `"4s"` |  |
+| preflight.enabled | bool | `true` |  |
 | proxy.httpsProxy | string | `""` |  |
 | proxy.noProxy | string | `""` |  |
 
